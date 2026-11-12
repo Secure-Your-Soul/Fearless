@@ -66,20 +66,19 @@
 					sifive-p450 sifive-p670 sifive-x280 \
 					veyron-v1 xiangshan-nanhu
 
-	ifeq ($(origin ARCH),undefined)
-		ifneq ($(filter $(KERNEL_CPU),$(X86_CPUS)),)
-			ARCH := x86_64
-		else ifneq ($(filter $(KERNEL_CPU),$(AARCH64_CPUS)),)
-			ARCH := aarch64
-		else ifneq ($(filter $(KERNEL_CPU),$(RISCV_CPUS)),)
-			ARCH := riscv64
-		else ifeq ($(KERNEL_CPU),native)
-			# native → wykryj z hosta
-			ARCH := $(shell uname -m)
-		else
-			$(error Unknown KERNEL_CPU='$(KERNEL_CPU)'. Add it to X86_CPUS, AARCH64_CPUS or RISCV_CPUS in Makefile.)
-		endif
+ifeq ($(origin ARCH),undefined)
+	ifneq ($(filter $(KERNEL_CPU),$(X86_CPUS)),)
+		ARCH := x86_64
+	else ifneq ($(filter $(KERNEL_CPU),$(AARCH64_CPUS)),)
+		ARCH := aarch64
+	else ifneq ($(filter $(KERNEL_CPU),$(RISCV_CPUS)),)
+		ARCH := riscv64
+	else ifeq ($(KERNEL_CPU),native)
+		ARCH := $(shell uname -m)
+	else
+		$(error Unknown KERNEL_CPU='$(KERNEL_CPU)'. Add it to X86_CPUS, AARCH64_CPUS or RISCV_CPUS in Makefile.)
 	endif
+endif
 
 # Dynamic Kernel & EFI Target Mapping
     ifeq ($(ARCH),x86_64)
