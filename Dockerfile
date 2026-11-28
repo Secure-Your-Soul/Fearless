@@ -29,8 +29,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && ln -sf /usr/bin/clang-23 /usr/local/bin/clang \
     && ln -sf /usr/bin/ld.lld-23 /usr/local/bin/ld.lld \
     && for tool in /usr/bin/*-23; do \
-         ln -sf "$tool" "/usr/local/bin/${tool##*/%-23}"; \
-       done \
+        base="${tool##*/}"; \
+        ln -sf "$tool" "/usr/local/bin/${base%-23}"; \
+    done \
     && rm -rf /var/lib/apt/lists/*
 
 RUN groupadd -g "${HOST_GID}" builder && \
