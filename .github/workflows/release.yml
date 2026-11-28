@@ -69,306 +69,306 @@ jobs:
       # x86_64
 
         # --- Generic ISA levels (compatibility) ---
-          - { cpu: x86-64 }
-          - { cpu: x86-64-v2 }
-          - { cpu: x86-64-v3 }
-          - { cpu: x86-64-v4 }
+          - { arch: x86_64, cpu: x86-64 }
+          - { arch: x86_64, cpu: x86-64-v2 }
+          - { arch: x86_64, cpu: x86-64-v3 }
+          - { arch: x86_64, cpu: x86-64-v4 }
 
         # --- Intel: early generations ---
-          - { cpu: i386 }
-          - { cpu: i486 }
-          - { cpu: i586 }
-          - { cpu: i686 }
-          - { cpu: pentium }
-          - { cpu: pentium-mmx }
-          - { cpu: pentiumpro }
-          - { cpu: pentium2 }
-          - { cpu: pentium3 }
-          - { cpu: pentium3m }
-          - { cpu: pentium-m }
-          - { cpu: pentium4 }
-          - { cpu: pentium4m }
-          - { cpu: prescott }
-          - { cpu: nocona }
-          - { cpu: core2 }
-          - { cpu: penryn }
-          - { cpu: yonah }
+          - { arch: x86_64, cpu: i386 }
+          - { arch: x86_64, cpu: i486 }
+          - { arch: x86_64, cpu: i586 }
+          - { arch: x86_64, cpu: i686 }
+          - { arch: x86_64, cpu: pentium }
+          - { arch: x86_64, cpu: pentium-mmx }
+          - { arch: x86_64, cpu: pentiumpro }
+          - { arch: x86_64, cpu: pentium2 }
+          - { arch: x86_64, cpu: pentium3 }
+          - { arch: x86_64, cpu: pentium3m }
+          - { arch: x86_64, cpu: pentium-m }
+          - { arch: x86_64, cpu: pentium4 }
+          - { arch: x86_64, cpu: pentium4m }
+          - { arch: x86_64, cpu: prescott }
+          - { arch: x86_64, cpu: nocona }
+          - { arch: x86_64, cpu: core2 }
+          - { arch: x86_64, cpu: penryn }
+          - { arch: x86_64, cpu: yonah }
 
         # --- Intel: Atom / low-power ---
-          - { cpu: bonnell }
-          - { cpu: atom }
-          - { cpu: silvermont }
-          - { cpu: slm }
-          - { cpu: goldmont }
-          - { cpu: goldmont-plus }
-          - { cpu: tremont }
-          - { cpu: gracemont }
-          - { cpu: lakemont }
+          - { arch: x86_64, cpu: bonnell }
+          - { arch: x86_64, cpu: atom }
+          - { arch: x86_64, cpu: silvermont }
+          - { arch: x86_64, cpu: slm }
+          - { arch: x86_64, cpu: goldmont }
+          - { arch: x86_64, cpu: goldmont-plus }
+          - { arch: x86_64, cpu: tremont }
+          - { arch: x86_64, cpu: gracemont }
+          - { arch: x86_64, cpu: lakemont }
 
         # --- Intel: Core / Nehalem / Sandy / Ivy / Haswell / Broadwell / Skylake ---
-          - { cpu: nehalem }
-          - { cpu: corei7 }
-          - { cpu: westmere }
-          - { cpu: sandybridge }
-          - { cpu: corei7-avx }
-          - { cpu: ivybridge }
-          - { cpu: core-avx-i }
-          - { cpu: haswell }
-          - { cpu: core-avx2 }
-          - { cpu: broadwell }
-          - { cpu: skylake }
-          - { cpu: skylake-avx512 }
-          - { cpu: skx }
-          - { cpu: cannonlake }
-          - { cpu: icelake-client }
-          - { cpu: icelake-server }
-          - { cpu: cascadelake }
-          - { cpu: cooperlake }
-          - { cpu: tigerlake }
-          - { cpu: rocketlake }
+          - { arch: x86_64, cpu: nehalem }
+          - { arch: x86_64, cpu: corei7 }
+          - { arch: x86_64, cpu: westmere }
+          - { arch: x86_64, cpu: sandybridge }
+          - { arch: x86_64, cpu: corei7-avx }
+          - { arch: x86_64, cpu: ivybridge }
+          - { arch: x86_64, cpu: core-avx-i }
+          - { arch: x86_64, cpu: haswell }
+          - { arch: x86_64, cpu: core-avx2 }
+          - { arch: x86_64, cpu: broadwell }
+          - { arch: x86_64, cpu: skylake }
+          - { arch: x86_64, cpu: skylake-avx512 }
+          - { arch: x86_64, cpu: skx }
+          - { arch: x86_64, cpu: cannonlake }
+          - { arch: x86_64, cpu: icelake-client }
+          - { arch: x86_64, cpu: icelake-server }
+          - { arch: x86_64, cpu: cascadelake }
+          - { arch: x86_64, cpu: cooperlake }
+          - { arch: x86_64, cpu: tigerlake }
+          - { arch: x86_64, cpu: rocketlake }
 
         # --- Intel: recent (Alder Lake -> Diamond Rapids) ---
-          - { cpu: alderlake }
-          - { cpu: raptorlake }
-          - { cpu: meteorlake }
-          - { cpu: sapphirerapids }
-          - { cpu: graniterapids }
-          - { cpu: graniterapids-d }
-          - { cpu: sierraforest }
-          - { cpu: emeraldrapids }
-          - { cpu: arrowlake }
-          - { cpu: arrowlake-s }
-          - { cpu: lunarlake }
-          - { cpu: pantherlake }
-          - { cpu: wildcatlake }
-          - { cpu: novalake }
-          - { cpu: diamondrapids }
-          - { cpu: clearwaterforest }
-          - { cpu: grandridge }
+          - { arch: x86_64, cpu: alderlake }
+          - { arch: x86_64, cpu: raptorlake }
+          - { arch: x86_64, cpu: meteorlake }
+          - { arch: x86_64, cpu: sapphirerapids }
+          - { arch: x86_64, cpu: graniterapids }
+          - { arch: x86_64, cpu: graniterapids-d }
+          - { arch: x86_64, cpu: sierraforest }
+          - { arch: x86_64, cpu: emeraldrapids }
+          - { arch: x86_64, cpu: arrowlake }
+          - { arch: x86_64, cpu: arrowlake-s }
+          - { arch: x86_64, cpu: lunarlake }
+          - { arch: x86_64, cpu: pantherlake }
+          - { arch: x86_64, cpu: wildcatlake }
+          - { arch: x86_64, cpu: novalake }
+          - { arch: x86_64, cpu: diamondrapids }
+          - { arch: x86_64, cpu: clearwaterforest }
+          - { arch: x86_64, cpu: grandridge }
 
         # --- Intel: Xeon Phi ---
-          - { cpu: knl }
-          - { cpu: knm }
+          - { arch: x86_64, cpu: knl }
+          - { arch: x86_64, cpu: knm }
 
         # --- AMD: early (K6 / K7 / K8 / K10 / Bulldozer) ---
-          - { cpu: k6 }
-          - { cpu: k6-2 }
-          - { cpu: k6-3 }
-          - { cpu: athlon }
-          - { cpu: athlon-xp }
-          - { cpu: k8 }
-          - { cpu: athlon64 }
-          - { cpu: athlon-fx }
-          - { cpu: opteron }
-          - { cpu: k8-sse3 }
-          - { cpu: athlon64-sse3 }
-          - { cpu: opteron-sse3 }
-          - { cpu: amdfam10 }
-          - { cpu: barcelona }
-          - { cpu: btver1 }
-          - { cpu: btver2 }
-          - { cpu: bdver1 }
-          - { cpu: bdver2 }
-          - { cpu: bdver3 }
-          - { cpu: bdver4 }
+          - { arch: x86_64, cpu: k6 }
+          - { arch: x86_64, cpu: k6-2 }
+          - { arch: x86_64, cpu: k6-3 }
+          - { arch: x86_64, cpu: athlon }
+          - { arch: x86_64, cpu: athlon-xp }
+          - { arch: x86_64, cpu: k8 }
+          - { arch: x86_64, cpu: athlon64 }
+          - { arch: x86_64, cpu: athlon-fx }
+          - { arch: x86_64, cpu: opteron }
+          - { arch: x86_64, cpu: k8-sse3 }
+          - { arch: x86_64, cpu: athlon64-sse3 }
+          - { arch: x86_64, cpu: opteron-sse3 }
+          - { arch: x86_64, cpu: amdfam10 }
+          - { arch: x86_64, cpu: barcelona }
+          - { arch: x86_64, cpu: btver1 }
+          - { arch: x86_64, cpu: btver2 }
+          - { arch: x86_64, cpu: bdver1 }
+          - { arch: x86_64, cpu: bdver2 }
+          - { arch: x86_64, cpu: bdver3 }
+          - { arch: x86_64, cpu: bdver4 }
 
         # --- AMD: Zen ---
-          - { cpu: znver1 }
-          - { cpu: znver2 }
-          - { cpu: znver3 }
-          - { cpu: znver4 }
-          - { cpu: znver5 }
+          - { arch: x86_64, cpu: znver1 }
+          - { arch: x86_64, cpu: znver2 }
+          - { arch: x86_64, cpu: znver3 }
+          - { arch: x86_64, cpu: znver4 }
+          - { arch: x86_64, cpu: znver5 }
 
         # --- VIA / Centaur / Cyrix / IDT ---
-          - { cpu: winchip-c6 }
-          - { cpu: winchip2 }
-          - { cpu: c3 }
-          - { cpu: c3-2 }
-          - { cpu: geode }
+          - { arch: x86_64, cpu: winchip-c6 }
+          - { arch: x86_64, cpu: winchip2 }
+          - { arch: x86_64, cpu: c3 }
+          - { arch: x86_64, cpu: c3-2 }
+          - { arch: x86_64, cpu: geode }
 
       # AArch64
 
         # --- Generic ISA levels (compatibility) ---
-          - { cpu: generic }
-          - { cpu: generic_armv8_a }
-          - { cpu: generic_armv9_a }
+          - { arch: aarch64, cpu: generic }
+          - { arch: aarch64, cpu: generic_armv8_a }
+          - { arch: aarch64, cpu: generic_armv9_a }
 
         # --- Arm: Cortex-A (application) ---
-          - { cpu: cortex-a34 }
-          - { cpu: cortex-a35 }
-          - { cpu: cortex-a53 }
-          - { cpu: cortex-a55 }
-          - { cpu: cortex-a57 }
-          - { cpu: cortex-a65 }
-          - { cpu: cortex-a65ae }
-          - { cpu: cortex-a72 }
-          - { cpu: cortex-a73 }
-          - { cpu: cortex-a75 }
-          - { cpu: cortex-a76 }
-          - { cpu: cortex-a76ae }
-          - { cpu: cortex-a77 }
-          - { cpu: cortex-a78 }
-          - { cpu: cortex-a78ae }
-          - { cpu: cortex-a78c }
-          - { cpu: cortex-a510 }
-          - { cpu: cortex-a520 }
-          - { cpu: cortex-a520ae }
-          - { cpu: cortex-a710 }
-          - { cpu: cortex-a715 }
-          - { cpu: cortex-a720 }
-          - { cpu: cortex-a720ae }
-          - { cpu: cortex-a725 }
-          - { cpu: cortex-a320 }
+          - { arch: aarch64, cpu: cortex-a34 }
+          - { arch: aarch64, cpu: cortex-a35 }
+          - { arch: aarch64, cpu: cortex-a53 }
+          - { arch: aarch64, cpu: cortex-a55 }
+          - { arch: aarch64, cpu: cortex-a57 }
+          - { arch: aarch64, cpu: cortex-a65 }
+          - { arch: aarch64, cpu: cortex-a65ae }
+          - { arch: aarch64, cpu: cortex-a72 }
+          - { arch: aarch64, cpu: cortex-a73 }
+          - { arch: aarch64, cpu: cortex-a75 }
+          - { arch: aarch64, cpu: cortex-a76 }
+          - { arch: aarch64, cpu: cortex-a76ae }
+          - { arch: aarch64, cpu: cortex-a77 }
+          - { arch: aarch64, cpu: cortex-a78 }
+          - { arch: aarch64, cpu: cortex-a78ae }
+          - { arch: aarch64, cpu: cortex-a78c }
+          - { arch: aarch64, cpu: cortex-a510 }
+          - { arch: aarch64, cpu: cortex-a520 }
+          - { arch: aarch64, cpu: cortex-a520ae }
+          - { arch: aarch64, cpu: cortex-a710 }
+          - { arch: aarch64, cpu: cortex-a715 }
+          - { arch: aarch64, cpu: cortex-a720 }
+          - { arch: aarch64, cpu: cortex-a720ae }
+          - { arch: aarch64, cpu: cortex-a725 }
+          - { arch: aarch64, cpu: cortex-a320 }
 
         # --- Arm: Cortex-R (real-time) ---
-          - { cpu: cortex-r82 }
-          - { cpu: cortex-r82ae }
+          - { arch: aarch64, cpu: cortex-r82 }
+          - { arch: aarch64, cpu: cortex-r82ae }
 
         # --- Arm: Cortex-X (performance) ---
-          - { cpu: cortex-x1 }
-          - { cpu: cortex-x1c }
-          - { cpu: cortex-x2 }
-          - { cpu: cortex-x3 }
-          - { cpu: cortex-x4 }
-          - { cpu: cortex-x925 }
+          - { arch: aarch64, cpu: cortex-x1 }
+          - { arch: aarch64, cpu: cortex-x1c }
+          - { arch: aarch64, cpu: cortex-x2 }
+          - { arch: aarch64, cpu: cortex-x3 }
+          - { arch: aarch64, cpu: cortex-x4 }
+          - { arch: aarch64, cpu: cortex-x925 }
 
         # --- Arm: Neoverse (server/infrastructure) ---
-          - { cpu: neoverse-e1 }
-          - { cpu: neoverse-n1 }
-          - { cpu: neoverse-n2 }
-          - { cpu: neoverse-n3 }
-          - { cpu: neoverse-512tvb }
-          - { cpu: neoverse-v1 }
-          - { cpu: neoverse-v2 }
-          - { cpu: neoverse-v3 }
-          - { cpu: neoverse-v3ae }
+          - { arch: aarch64, cpu: neoverse-e1 }
+          - { arch: aarch64, cpu: neoverse-n1 }
+          - { arch: aarch64, cpu: neoverse-n2 }
+          - { arch: aarch64, cpu: neoverse-n3 }
+          - { arch: aarch64, cpu: neoverse-512tvb }
+          - { arch: aarch64, cpu: neoverse-v1 }
+          - { arch: aarch64, cpu: neoverse-v2 }
+          - { arch: aarch64, cpu: neoverse-v3 }
+          - { arch: aarch64, cpu: neoverse-v3ae }
 
         # --- Apple Silicon ---
-          - { cpu: apple-a7 }
-          - { cpu: apple-a8 }
-          - { cpu: apple-a9 }
-          - { cpu: apple-a10 }
-          - { cpu: apple-a11 }
-          - { cpu: apple-a12 }
-          - { cpu: apple-a13 }
-          - { cpu: apple-a14 }
-          - { cpu: apple-a15 }
-          - { cpu: apple-a16 }
-          - { cpu: apple-a17 }
-          - { cpu: apple-m1 }
-          - { cpu: apple-m2 }
-          - { cpu: apple-m3 }
-          - { cpu: apple-m4 }
-          - { cpu: apple-m5 }
-          - { cpu: apple-s4 }
-          - { cpu: apple-s5 }
+          - { arch: aarch64, cpu: apple-a7 }
+          - { arch: aarch64, cpu: apple-a8 }
+          - { arch: aarch64, cpu: apple-a9 }
+          - { arch: aarch64, cpu: apple-a10 }
+          - { arch: aarch64, cpu: apple-a11 }
+          - { arch: aarch64, cpu: apple-a12 }
+          - { arch: aarch64, cpu: apple-a13 }
+          - { arch: aarch64, cpu: apple-a14 }
+          - { arch: aarch64, cpu: apple-a15 }
+          - { arch: aarch64, cpu: apple-a16 }
+          - { arch: aarch64, cpu: apple-a17 }
+          - { arch: aarch64, cpu: apple-m1 }
+          - { arch: aarch64, cpu: apple-m2 }
+          - { arch: aarch64, cpu: apple-m3 }
+          - { arch: aarch64, cpu: apple-m4 }
+          - { arch: aarch64, cpu: apple-m5 }
+          - { arch: aarch64, cpu: apple-s4 }
+          - { arch: aarch64, cpu: apple-s5 }
 
         # --- Ampere Computing ---
-          - { cpu: ampere1 }
-          - { cpu: ampere1a }
-          - { cpu: ampere1b }
-          - { cpu: ampere1c }
-          - { cpu: emag }
+          - { arch: aarch64, cpu: ampere1 }
+          - { arch: aarch64, cpu: ampere1a }
+          - { arch: aarch64, cpu: ampere1b }
+          - { arch: aarch64, cpu: ampere1c }
+          - { arch: aarch64, cpu: emag }
 
         # --- Cavium / Marvell (ThunderX family) ---
-          - { cpu: thunderx }
-          - { cpu: thunderxt81 }
-          - { cpu: thunderxt83 }
-          - { cpu: thunderxt88 }
-          - { cpu: thunderxt88p1 }
-          - { cpu: thunderx2t99 }
-          - { cpu: thunderx2t99p1 }
-          - { cpu: thunderx3t110 }
-          - { cpu: octeontx }
-          - { cpu: octeontxt81 }
-          - { cpu: octeontxt83 }
-          - { cpu: octeontx2 }
-          - { cpu: octeontx2t98 }
-          - { cpu: octeontx2t96 }
-          - { cpu: octeontx2t93 }
-          - { cpu: octeontx2f95 }
-          - { cpu: octeontx2f95n }
-          - { cpu: octeontx2f95mm }
+          - { arch: aarch64, cpu: thunderx }
+          - { arch: aarch64, cpu: thunderxt81 }
+          - { arch: aarch64, cpu: thunderxt83 }
+          - { arch: aarch64, cpu: thunderxt88 }
+          - { arch: aarch64, cpu: thunderxt88p1 }
+          - { arch: aarch64, cpu: thunderx2t99 }
+          - { arch: aarch64, cpu: thunderx2t99p1 }
+          - { arch: aarch64, cpu: thunderx3t110 }
+          - { arch: aarch64, cpu: octeontx }
+          - { arch: aarch64, cpu: octeontxt81 }
+          - { arch: aarch64, cpu: octeontxt83 }
+          - { arch: aarch64, cpu: octeontx2 }
+          - { arch: aarch64, cpu: octeontx2t98 }
+          - { arch: aarch64, cpu: octeontx2t96 }
+          - { arch: aarch64, cpu: octeontx2t93 }
+          - { arch: aarch64, cpu: octeontx2f95 }
+          - { arch: aarch64, cpu: octeontx2f95n }
+          - { arch: aarch64, cpu: octeontx2f95mm }
 
         # --- Fujitsu ---
-          - { cpu: a64fx }
-          - { cpu: fujitsu-monaka }
+          - { arch: aarch64, cpu: a64fx }
+          - { arch: aarch64, cpu: fujitsu-monaka }
 
         # --- Qualcomm ---
-          - { cpu: kryo }
-          - { cpu: falkor }
-          - { cpu: saphira }
+          - { arch: aarch64, cpu: kryo }
+          - { arch: aarch64, cpu: falkor }
+          - { arch: aarch64, cpu: saphira }
 
         # --- Samsung ---
-          - { cpu: exynos-m1 }
-          - { cpu: exynos-m2 }
-          - { cpu: exynos-m3 }
-          - { cpu: exynos-m4 }
-          - { cpu: exynos-m5 }
+          - { arch: aarch64, cpu: exynos-m1 }
+          - { arch: aarch64, cpu: exynos-m2 }
+          - { arch: aarch64, cpu: exynos-m3 }
+          - { arch: aarch64, cpu: exynos-m4 }
+          - { arch: aarch64, cpu: exynos-m5 }
 
         # --- Other vendors / server chips ---
-          - { cpu: carmel }
-          - { cpu: cobalt-100 }
-          - { cpu: cyclone }
-          - { cpu: grace }
-          - { cpu: oryon-1 }
-          - { cpu: tsv110 }
-          - { cpu: hip12 }
-          - { cpu: hip09 }
-          - { cpu: qdf24xx }
-          - { cpu: phecda }
-          - { cpu: vulcan }
-          - { cpu: xgene1 }
-          - { cpu: ares }
-          - { cpu: zeus }
-          - { cpu: rigel }
-          - { cpu: demeter }
-          - { cpu: olympus }
-          - { cpu: gb10 }
-          - { cpu: c1-nano }
-          - { cpu: c1-pro }
-          - { cpu: c1-premium }
-          - { cpu: c1-ultra }
-          - { cpu: armagicpu }
+          - { arch: aarch64, cpu: carmel }
+          - { arch: aarch64, cpu: cobalt-100 }
+          - { arch: aarch64, cpu: cyclone }
+          - { arch: aarch64, cpu: grace }
+          - { arch: aarch64, cpu: oryon-1 }
+          - { arch: aarch64, cpu: tsv110 }
+          - { arch: aarch64, cpu: hip12 }
+          - { arch: aarch64, cpu: hip09 }
+          - { arch: aarch64, cpu: qdf24xx }
+          - { arch: aarch64, cpu: phecda }
+          - { arch: aarch64, cpu: vulcan }
+          - { arch: aarch64, cpu: xgene1 }
+          - { arch: aarch64, cpu: ares }
+          - { arch: aarch64, cpu: zeus }
+          - { arch: aarch64, cpu: rigel }
+          - { arch: aarch64, cpu: demeter }
+          - { arch: aarch64, cpu: olympus }
+          - { arch: aarch64, cpu: gb10 }
+          - { arch: aarch64, cpu: c1-nano }
+          - { arch: aarch64, cpu: c1-pro }
+          - { arch: aarch64, cpu: c1-premium }
+          - { arch: aarch64, cpu: c1-ultra }
+          - { arch: aarch64, cpu: armagicpu }
 
       # RISC-V (rv64)
 
         # --- Generic ISA profiles (compatibility) ---
-          - { cpu: generic-rv64 }
-          - { cpu: rocket-rv64 }
-          - { cpu: generic-rva20s64 }
-          - { cpu: generic-rva20u64 }
-          - { cpu: generic-rva22s64 }
-          - { cpu: generic-rva22u64 }
-          - { cpu: generic-rva23s64 }
-          - { cpu: generic-rva23u64 }
-          - { cpu: generic-rvb23s64 }
-          - { cpu: generic-rvb23u64 }
-          - { cpu: generic-rvi20u64 }
-          - { cpu: rva20s64 }
-          - { cpu: rva20u64 }
-          - { cpu: rva22s64 }
-          - { cpu: rva22u64 }
-          - { cpu: rva23s64 }
-          - { cpu: rva23u64 }
-          - { cpu: rvb23s64 }
-          - { cpu: rvb23u64 }
-          - { cpu: rvi20u64 }
+          - { arch: riscv64, cpu: generic-rv64 }
+          - { arch: riscv64, cpu: rocket-rv64 }
+          - { arch: riscv64, cpu: generic-rva20s64 }
+          - { arch: riscv64, cpu: generic-rva20u64 }
+          - { arch: riscv64, cpu: generic-rva22s64 }
+          - { arch: riscv64, cpu: generic-rva22u64 }
+          - { arch: riscv64, cpu: generic-rva23s64 }
+          - { arch: riscv64, cpu: generic-rva23u64 }
+          - { arch: riscv64, cpu: generic-rvb23s64 }
+          - { arch: riscv64, cpu: generic-rvb23u64 }
+          - { arch: riscv64, cpu: generic-rvi20u64 }
+          - { arch: riscv64, cpu: rva20s64 }
+          - { arch: riscv64, cpu: rva20u64 }
+          - { arch: riscv64, cpu: rva22s64 }
+          - { arch: riscv64, cpu: rva22u64 }
+          - { arch: riscv64, cpu: rva23s64 }
+          - { arch: riscv64, cpu: rva23u64 }
+          - { arch: riscv64, cpu: rvb23s64 }
+          - { arch: riscv64, cpu: rvb23u64 }
+          - { arch: riscv64, cpu: rvi20u64 }
 
         # --- SiFive ---
-          - { cpu: sifive-p450 }
-          - { cpu: sifive-p670 }
-          - { cpu: sifive-s21 }
-          - { cpu: sifive-s51 }
-          - { cpu: sifive-s54 }
-          - { cpu: sifive-s76 }
-          - { cpu: sifive-u54 }
-          - { cpu: sifive-u74 }
-          - { cpu: sifive-x280 }
+          - { arch: riscv64, cpu: sifive-p450 }
+          - { arch: riscv64, cpu: sifive-p670 }
+          - { arch: riscv64, cpu: sifive-s21 }
+          - { arch: riscv64, cpu: sifive-s51 }
+          - { arch: riscv64, cpu: sifive-s54 }
+          - { arch: riscv64, cpu: sifive-s76 }
+          - { arch: riscv64, cpu: sifive-u54 }
+          - { arch: riscv64, cpu: sifive-u74 }
+          - { arch: riscv64, cpu: sifive-x280 }
 
         # --- Other vendors ---
-          - { cpu: veyron-v1 }
-          - { cpu: xiangshan-nanhu }
+          - { arch: riscv64, cpu: veyron-v1 }
+          - { arch: riscv64, cpu: xiangshan-nanhu }
 
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -395,13 +395,13 @@ jobs:
         run: |
           echo "UID=$(id -u)" > .env
           echo "GID=$(id -g)" >> .env
-          make KERNEL_CPU=${{ matrix.cpu }}
+          make ARCH=${{ matrix.arch }} KERNEL_CPU=${{ matrix.cpu }}
         env:
           DOCKER_BUILDKIT: 1
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: ${{ env.REPOSITORY_NAME }}-${{ matrix.name || matrix.cpu }}
+          name: ${{ env.REPOSITORY_NAME }}-${{ matrix.arch }}-${{ matrix.cpu }}
           path: output/*.iso
           retention-days: 7
           
