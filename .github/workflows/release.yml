@@ -48,19 +48,55 @@ jobs:
             echo "New version v${{ steps.ver.outputs.version }} detected. Proceeding with build."
           fi
 
-  build:
-    name: Build
+  image:
+    name: Build Builder Image
     needs: [check]
     if: |
-      always() &&
-      (
-        (github.event_name == 'push' && github.ref == 'refs/heads/stable' && needs.check.outputs.is_new == 'true') ||
-        github.event_name == 'pull_request' ||
-        github.event_name == 'merge_group'
-      )
+      (github.event_name == 'push' && github.ref == 'refs/heads/stable' && needs.check.outputs.is_new == 'true') ||
+      github.event_name == 'pull_request' ||
+      github.event_name == 'merge_group'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
+
+      - name: Log in to GHCR
+        uses: docker/login-action@74a5d142397b4f9d61aa5f31678133673b68d2e7 # v3.4.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Build and push builder image
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: Dockerfile
+          push: true
+          tags: ghcr.io/${{ github.repository_owner }}/${{ env.REPOSITORY_NAME }}-builder:latest
+          cache-from: type=gha,scope=builder-image
+          cache-to: type=gha,mode=min,scope=builder-image
+
+  build:
+    name: Build
+    needs: [check, image]
+    if: |
+      (github.event_name == 'push' && github.ref == 'refs/heads/stable' && needs.check.outputs.is_new == 'true') ||
+      github.event_name == 'pull_request' ||
+      github.event_name == 'merge_group'
 
     permissions:
       contents: read
+      packages: read
     strategy:
       fail-fast: false
       matrix:
@@ -75,24 +111,9 @@ jobs:
           - { arch: x86_64, cpu: x86-64-v4 }
 
         # --- Intel: early generations ---
-          - { arch: x86_64, cpu: i386 }
-          - { arch: x86_64, cpu: i486 }
-          - { arch: x86_64, cpu: i586 }
-          - { arch: x86_64, cpu: i686 }
-          - { arch: x86_64, cpu: pentium }
-          - { arch: x86_64, cpu: pentium-mmx }
-          - { arch: x86_64, cpu: pentiumpro }
-          - { arch: x86_64, cpu: pentium2 }
-          - { arch: x86_64, cpu: pentium3 }
-          - { arch: x86_64, cpu: pentium3m }
-          - { arch: x86_64, cpu: pentium-m }
-          - { arch: x86_64, cpu: pentium4 }
-          - { arch: x86_64, cpu: pentium4m }
-          - { arch: x86_64, cpu: prescott }
           - { arch: x86_64, cpu: nocona }
           - { arch: x86_64, cpu: core2 }
           - { arch: x86_64, cpu: penryn }
-          - { arch: x86_64, cpu: yonah }
 
         # --- Intel: Atom / low-power ---
           - { arch: x86_64, cpu: bonnell }
@@ -103,7 +124,6 @@ jobs:
           - { arch: x86_64, cpu: goldmont-plus }
           - { arch: x86_64, cpu: tremont }
           - { arch: x86_64, cpu: gracemont }
-          - { arch: x86_64, cpu: lakemont }
 
         # --- Intel: Core / Nehalem / Sandy / Ivy / Haswell / Broadwell / Skylake ---
           - { arch: x86_64, cpu: nehalem }
@@ -151,11 +171,6 @@ jobs:
           - { arch: x86_64, cpu: knm }
 
         # --- AMD: early (K6 / K7 / K8 / K10 / Bulldozer) ---
-          - { arch: x86_64, cpu: k6 }
-          - { arch: x86_64, cpu: k6-2 }
-          - { arch: x86_64, cpu: k6-3 }
-          - { arch: x86_64, cpu: athlon }
-          - { arch: x86_64, cpu: athlon-xp }
           - { arch: x86_64, cpu: k8 }
           - { arch: x86_64, cpu: athlon64 }
           - { arch: x86_64, cpu: athlon-fx }
@@ -178,13 +193,13 @@ jobs:
           - { arch: x86_64, cpu: znver3 }
           - { arch: x86_64, cpu: znver4 }
           - { arch: x86_64, cpu: znver5 }
+          - { arch: x86_64, cpu: znver6 }
 
-        # --- VIA / Centaur / Cyrix / IDT ---
-          - { arch: x86_64, cpu: winchip-c6 }
-          - { arch: x86_64, cpu: winchip2 }
-          - { arch: x86_64, cpu: c3 }
-          - { arch: x86_64, cpu: c3-2 }
-          - { arch: x86_64, cpu: geode }
+        # --- VIA / Centaur / Cyrix / IDT / Zhaoxin ---
+          - { arch: x86_64, cpu: c86-4g-m4 }
+          - { arch: x86_64, cpu: c86-4g-m6 }
+          - { arch: x86_64, cpu: c86-4g-m7 }
+          - { arch: x86_64, cpu: c86-4g-m8 }
 
       # AArch64
 
@@ -371,25 +386,26 @@ jobs:
           - { arch: riscv64, cpu: xiangshan-nanhu }
 
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 1
           submodules: recursive
 
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
-
-      - name: Build Docker image with cache
-        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+      - name: Log in to GHCR
+        uses: docker/login-action@74a5d142397b4f9d61aa5f31678133673b68d2e7 # v3.4.0
         with:
-          context: .
-          file: Dockerfile
-          tags: fearless:latest
-          load: true
-          cache-from: type=gha,scope=${{ matrix.cpu }}
-          cache-to: type=gha,mode=max,scope=${{ matrix.cpu }}
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Pull builder image
+        run: |
+          IMAGE="ghcr.io/${{ github.repository_owner }}/${{ env.REPOSITORY_NAME }}-builder:latest"
+          docker pull "$IMAGE"
+          docker tag "$IMAGE" fearless:latest
 
       - name: Run make
         run: |
@@ -409,7 +425,6 @@ jobs:
     name: Deploy
     needs: [check, build]
     if: |
-      always() &&
       github.event_name == 'push' &&
       github.ref == 'refs/heads/stable' &&
       needs.check.outputs.is_new == 'true' &&
