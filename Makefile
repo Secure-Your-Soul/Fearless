@@ -78,11 +78,12 @@
 
 	KERNEL_FLAGS += KCFLAGS="$(KERNEL_CPU_FLAG)"
 
-.PHONY: var-% all build_all dev build update clean download-github-release esp initramfs rootfs kernel sign iso iso_test sign_test uefi bios test-direct
+.PHONY: var-% clang all build_all dev build update clean download-github-release esp initramfs rootfs kernel sign iso iso_test sign_test uefi bios test-direct
 var-%:
 	@echo '$*=$($*)'
 
 clang:
+	@mkdir -p "$(CACHE)"
 	@out="$(CACHE)/supported-cpus.txt"; \
 	{ \
 		printf "================================================================================\n"; \
