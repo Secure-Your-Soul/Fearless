@@ -19,7 +19,10 @@ permissions:
 jobs:
   check:
     name: Check
-    if: github.event_name == 'push' && github.ref == 'refs/heads/stable'
+    if: |
+      (github.event_name == 'push' && github.ref == 'refs/heads/stable') ||
+      github.event_name == 'pull_request' ||
+      github.event_name == 'merge_group'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
