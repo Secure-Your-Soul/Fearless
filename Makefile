@@ -57,24 +57,60 @@
 
 # Kernel flags per arch
 	ifeq ($(ARCH),aarch64)
-		SHA_FLAG 		:= $(shell clang --target=aarch64-linux-gnu -mcpu=$(KERNEL_CPU) -mno-sha2 -x c -E /dev/null -o /dev/null >/dev/null 2>&1 && echo "-mno-sha2" || echo "-mno-sha")
-		KERNEL_CPU_FLAG := -mcpu=$(KERNEL_CPU) -mno-aes $(SHA_FLAG) -mno-crc
+		CPU_FALLBACK := generic
+		TARGET_TRIPLE := aarch64-linux-gnu
 	else ifeq ($(ARCH),riscv64)
-		KERNEL_CPU_FLAG := -mcpu=$(KERNEL_CPU)
+		CPU_FALLBACK := rv64gc
+		TARGET_TRIPLE := riscv64-linux-gnu
 	else
-		KERNEL_CPU_FLAG := -march=$(KERNEL_CPU)
+		CPU_FALLBACK := x86-64
+		TARGET_TRIPLE := x86_64-linux-gnu
 	endif
+
+	KERNEL_CPU_FLAG = $(shell \
+		if clang --target=$(TARGET_TRIPLE) -mcpu=$(KERNEL_CPU) -x c -E /dev/null -o /dev/null >/dev/null 2>&1; then \
+			printf -- '-mcpu=%s' "$(KERNEL_CPU)"; \
+		elif clang --target=$(TARGET_TRIPLE) -march=$(KERNEL_CPU) -x c -E /dev/null -o /dev/null >/dev/null 2>&1; then \
+			printf -- '-march=%s' "$(KERNEL_CPU)"; \
+		else \
+			printf -- '-march=%s' "$(CPU_FALLBACK)"; \
+		fi)
+
 	KERNEL_FLAGS += KCFLAGS="$(KERNEL_CPU_FLAG)"
 
 .PHONY: var-% all build_all dev build update clean download-github-release esp initramfs rootfs kernel sign iso iso_test sign_test uefi bios test-direct
-
 var-%:
 	@echo '$*=$($*)'
 
+clang:
+	@out="$(CACHE)/supported-cpus.txt"; \
+	{ \
+		printf "================================================================================\n"; \
+		printf "===                                  X86_64                                  ===\n"; \
+		printf "================================================================================\n"; \
+		docker run --rm fearless:latest clang --target=x86_64-linux-gnu -march=test -x c -c /dev/null -o /dev/null 2>&1 \
+			| sed -n 's/.*valid target CPU values are: //p' \
+			| tr ',' '\n' | sed 's/^[[:space:]]*//; s/[[:space:]]*$$//; /^$$/d' | sort -u; \
+		printf "\n================================================================================\n"; \
+		printf "===                                 AARCH64                                  ===\n"; \
+		printf "================================================================================\n"; \
+		docker run --rm fearless:latest llc -mtriple=aarch64-linux-gnu -mcpu=help 2>&1 \
+			| awk '/Available CPUs for this target:/{flag=1; next} /Available features for this target:/{flag=0} flag && $$1 != "" {print $$1}' | sort -u; \
+		printf "\n================================================================================\n"; \
+		printf "===                                 RISCV64                                  ===\n"; \
+		printf "================================================================================\n"; \
+		docker run --rm fearless:latest llc -mtriple=riscv64-linux-gnu -mcpu=help 2>&1 \
+			| awk '/Available CPUs for this target:/{flag=1; next} /Available features for this target:/{flag=0} flag && $$1 != "" {print $$1}' | sort -u; \
+	} > $(CACHE)/supported-cpus.txt
+	@wc -l $(CACHE)/supported-cpus.txt
+
 all: build_all
+image:
+	@docker build -t fearless:latest -f Dockerfile .
+
 build_all:
 	@rm -rf $(OUTPUT)
-	@docker compose --progress quiet build builder
+	@docker image inspect fearless:latest >/dev/null 2>&1 || $(MAKE) image --no-print-directory
 	@set -e; \
 	for type in $(ALL_TYPES); do \
 		printf "▶  %-15s • %-10s • %s\n" "$(ARCH)" "$$type" "$(MODE) $(VERSION) $(KERNEL_CPU)"; \
