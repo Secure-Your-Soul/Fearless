@@ -82,6 +82,7 @@
 var-%:
 	@echo '$*=$($*)'
 
+all: build_all
 clang:
 	@mkdir -p "$(CACHE)"
 	@out="$(CACHE)/supported-cpus.txt"; \
@@ -105,7 +106,6 @@ clang:
 	} > $(CACHE)/supported-cpus.txt
 	@wc -l $(CACHE)/supported-cpus.txt
 
-all: build_all
 image:
 	@docker build -t fearless:latest -f Dockerfile .
 
