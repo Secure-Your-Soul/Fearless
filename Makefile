@@ -16,6 +16,8 @@
 	ROOT   			:= $(CURDIR)
     # Temporary files (CACHE)
 	CACHE 		 	:= $(ROOT)/.cache
+	CCACHE_DIR 		?= $(CACHE)/ccache
+    export CCACHE_DIR
     # System directory structure
 	ESP			 	:= $(CACHE)/ESP
 	INITRAMFS 	 	:= $(CACHE)/initramfs
@@ -111,7 +113,7 @@ image:
 
 build_all:
 	@rm -rf $(OUTPUT)
-	@docker image inspect fearless:latest >/dev/null 2>&1 || $(MAKE) image --no-print-directory
+	@docker image inspect fearless:builder >/dev/null 2>&1 || $(MAKE) image --no-print-directory
 	@set -e; \
 	for type in $(ALL_TYPES); do \
 		printf "▶  %-15s • %-10s • %s\n" "$(ARCH)" "$$type" "$(MODE) $(VERSION) $(KERNEL_CPU)"; \
@@ -190,7 +192,7 @@ ROOT_HASH = $$(cat /tmp/root_hash.txt)
 CMDLINE_FLAGS = hostname=host roothash=$(ROOT_HASH) $(if $(filter Release,$(MODE)),quiet panic=10 console=ttyS0,console=ttyS0 ignore_loglevel earlyprintk=serial,ttyS0,115200 debug initcall_debug loglevel=8)
 
 kernel:
-	@mkdir -p $(CACHE)/kernel/$(KERNEL_ARCH)
+	@mkdir -p $(CACHE)/kernel/$(KERNEL_ARCH) $(CCACHE_DIR)
 	@printf "▶  %-15s • %-10s • %s\n" "defconfig" "Kernel" "v$(shell $(MAKE) -s --no-print-directory -C $(LINUX) O=$(CACHE)/kernel/$(KERNEL_ARCH) ARCH=$(KERNEL_ARCH) kernelversion 2>/dev/null)"
 	@$(MAKE) --silent --no-print-directory -C $(LINUX) O=$(CACHE)/kernel/$(KERNEL_ARCH) $(KERNEL_FLAGS) defconfig
 	@printf "▶  %-15s • %-10s • %s\n" "merge configs" "Kernel" "v$(shell $(MAKE) -s --no-print-directory -C $(LINUX) O=$(CACHE)/kernel/$(KERNEL_ARCH) ARCH=$(KERNEL_ARCH) kernelversion 2>/dev/null)"
