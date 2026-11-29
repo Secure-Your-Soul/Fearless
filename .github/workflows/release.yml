@@ -1,5 +1,8 @@
 name: Release
 
+env:
+  REPOSITORY_NAME: ${{ github.event.repository.name }}
+
 on:
   push:
     branches: [ stable ]
@@ -14,40 +17,481 @@ permissions:
   statuses: write
 
 jobs:
-  build:
-    name: Build
+  check:
+    name: Check
+    if: |
+      (github.event_name == 'push' && github.ref == 'refs/heads/stable') ||
+      github.event_name == 'pull_request' ||
+      github.event_name == 'merge_group'
     runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.ver.outputs.version }}
+      is_new: ${{ steps.check.outputs.is_new }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
 
+      - name: Get Version
+        id: ver
+        run: |
+          V=$(make -s var-VERSION | cut -d= -f2 | sed 's/^v//')
+          echo "version=$V" >> "$GITHUB_OUTPUT"
+          echo "Detected version: $V"
+
+      - name: Check if tag exists
+        id: check
+        run: |
+          if git rev-parse "v${{ steps.ver.outputs.version }}" >/dev/null 2>&1; then
+            echo "is_new=false" >> $GITHUB_OUTPUT
+            echo "Tag v${{ steps.ver.outputs.version }} already exists. Skipping build and release."
+          else
+            echo "is_new=true" >> $GITHUB_OUTPUT
+            echo "New version v${{ steps.ver.outputs.version }} detected. Proceeding with build."
+          fi
+
+  image:
+    name: Build Builder Image
+    needs: [check]
+    if: |
+      (github.event_name == 'push' && github.ref == 'refs/heads/stable' && needs.check.outputs.is_new == 'true') ||
+      github.event_name == 'pull_request' ||
+      github.event_name == 'merge_group'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          submodules: recursive
+          fetch-depth: 1
+
+      - name: Log in to GHCR
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Log in to Docker Hub
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          username: ${{ secrets.DOCKER_USERNAME }}
+          password: ${{ secrets.DOCKER_TOKEN }}
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
 
-      - name: Build Docker image with cache
+      - name: Normalize GHCR image tag
+        id: img
+        run: |
+          OWNER_LOWER=$(printf '%s' "${{ github.repository_owner }}" | tr '[:upper:]' '[:lower:]')
+          REPO_LOWER=$(printf '%s' "${{ env.REPOSITORY_NAME }}" | tr '[:upper:]' '[:lower:]')
+          DH_USER_LOWER=$(printf '%s' "${{ secrets.DOCKER_USERNAME }}" | tr '[:upper:]' '[:lower:]')
+          echo "ghcr_tag=ghcr.io/${OWNER_LOWER}/${REPO_LOWER}:builder" >> "$GITHUB_OUTPUT"
+          echo "dockerhub_tag=${DH_USER_LOWER}/${REPO_LOWER}:builder" >> "$GITHUB_OUTPUT"
+
+      - name: Build and push builder image
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
           file: Dockerfile
-          tags: fearless:latest
-          load: true
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+          push: true
+          tags: |
+            ${{ steps.img.outputs.ghcr_tag }}
+            ${{ steps.img.outputs.dockerhub_tag }}
+          cache-from: type=gha,scope=builder-image
+          cache-to: type=gha,mode=min,scope=builder-image
+
+  build:
+    name: Build
+    needs: [check, image]
+    if: |
+      (github.event_name == 'push' && github.ref == 'refs/heads/stable' && needs.check.outputs.is_new == 'true') ||
+      github.event_name == 'pull_request' ||
+      github.event_name == 'merge_group'
+
+    permissions:
+      contents: read
+      packages: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+
+      # x86_64
+
+        # --- Generic ISA levels (compatibility) ---
+          - { arch: x86_64, cpu: x86-64 }
+          - { arch: x86_64, cpu: x86-64-v2 }
+          - { arch: x86_64, cpu: x86-64-v3 }
+          - { arch: x86_64, cpu: x86-64-v4 }
+
+        # --- Intel: early generations ---
+          - { arch: x86_64, cpu: nocona }
+          - { arch: x86_64, cpu: core2 }
+          - { arch: x86_64, cpu: penryn }
+
+        # --- Intel: Atom / low-power ---
+          - { arch: x86_64, cpu: bonnell }
+          - { arch: x86_64, cpu: atom }
+          - { arch: x86_64, cpu: silvermont }
+          - { arch: x86_64, cpu: slm }
+          - { arch: x86_64, cpu: goldmont }
+          - { arch: x86_64, cpu: goldmont-plus }
+          - { arch: x86_64, cpu: tremont }
+          - { arch: x86_64, cpu: gracemont }
+
+        # --- Intel: Core / Nehalem / Sandy / Ivy / Haswell / Broadwell / Skylake ---
+          - { arch: x86_64, cpu: nehalem }
+          - { arch: x86_64, cpu: corei7 }
+          - { arch: x86_64, cpu: westmere }
+          - { arch: x86_64, cpu: sandybridge }
+          - { arch: x86_64, cpu: corei7-avx }
+          - { arch: x86_64, cpu: ivybridge }
+          - { arch: x86_64, cpu: core-avx-i }
+          - { arch: x86_64, cpu: haswell }
+          - { arch: x86_64, cpu: core-avx2 }
+          - { arch: x86_64, cpu: broadwell }
+          - { arch: x86_64, cpu: skylake }
+          - { arch: x86_64, cpu: skylake-avx512 }
+          - { arch: x86_64, cpu: skx }
+          - { arch: x86_64, cpu: cannonlake }
+          - { arch: x86_64, cpu: icelake-client }
+          - { arch: x86_64, cpu: icelake-server }
+          - { arch: x86_64, cpu: cascadelake }
+          - { arch: x86_64, cpu: cooperlake }
+          - { arch: x86_64, cpu: tigerlake }
+          - { arch: x86_64, cpu: rocketlake }
+
+        # --- Intel: recent (Alder Lake -> Diamond Rapids) ---
+          - { arch: x86_64, cpu: alderlake }
+          - { arch: x86_64, cpu: raptorlake }
+          - { arch: x86_64, cpu: meteorlake }
+          - { arch: x86_64, cpu: sapphirerapids }
+          - { arch: x86_64, cpu: graniterapids }
+          - { arch: x86_64, cpu: graniterapids-d }
+          - { arch: x86_64, cpu: sierraforest }
+          - { arch: x86_64, cpu: emeraldrapids }
+          - { arch: x86_64, cpu: arrowlake }
+          - { arch: x86_64, cpu: arrowlake-s }
+          - { arch: x86_64, cpu: lunarlake }
+          - { arch: x86_64, cpu: pantherlake }
+          - { arch: x86_64, cpu: wildcatlake }
+          - { arch: x86_64, cpu: novalake }
+          - { arch: x86_64, cpu: diamondrapids }
+          - { arch: x86_64, cpu: clearwaterforest }
+          - { arch: x86_64, cpu: grandridge }
+
+        # --- Intel: Xeon Phi ---
+          - { arch: x86_64, cpu: knl }
+          - { arch: x86_64, cpu: knm }
+
+        # --- AMD: early (K6 / K7 / K8 / K10 / Bulldozer) ---
+          - { arch: x86_64, cpu: k8 }
+          - { arch: x86_64, cpu: athlon64 }
+          - { arch: x86_64, cpu: athlon-fx }
+          - { arch: x86_64, cpu: opteron }
+          - { arch: x86_64, cpu: k8-sse3 }
+          - { arch: x86_64, cpu: athlon64-sse3 }
+          - { arch: x86_64, cpu: opteron-sse3 }
+          - { arch: x86_64, cpu: amdfam10 }
+          - { arch: x86_64, cpu: barcelona }
+          - { arch: x86_64, cpu: btver1 }
+          - { arch: x86_64, cpu: btver2 }
+          - { arch: x86_64, cpu: bdver1 }
+          - { arch: x86_64, cpu: bdver2 }
+          - { arch: x86_64, cpu: bdver3 }
+          - { arch: x86_64, cpu: bdver4 }
+
+        # --- AMD: Zen ---
+          - { arch: x86_64, cpu: znver1 }
+          - { arch: x86_64, cpu: znver2 }
+          - { arch: x86_64, cpu: znver3 }
+          - { arch: x86_64, cpu: znver4 }
+          - { arch: x86_64, cpu: znver5 }
+          - { arch: x86_64, cpu: znver6 }
+
+        # --- VIA / Centaur / Cyrix / IDT / Zhaoxin ---
+          - { arch: x86_64, cpu: c86-4g-m4 }
+          - { arch: x86_64, cpu: c86-4g-m6 }
+          - { arch: x86_64, cpu: c86-4g-m7 }
+          - { arch: x86_64, cpu: c86-4g-m8 }
+
+      # AArch64
+
+        # --- Generic ISA levels (compatibility) ---
+          - { arch: aarch64, cpu: generic }
+          - { arch: aarch64, cpu: generic_armv8_a }
+          - { arch: aarch64, cpu: generic_armv9_a }
+
+        # --- Arm: Cortex-A (application) ---
+          - { arch: aarch64, cpu: cortex-a34 }
+          - { arch: aarch64, cpu: cortex-a35 }
+          - { arch: aarch64, cpu: cortex-a53 }
+          - { arch: aarch64, cpu: cortex-a55 }
+          - { arch: aarch64, cpu: cortex-a57 }
+          - { arch: aarch64, cpu: cortex-a65 }
+          - { arch: aarch64, cpu: cortex-a65ae }
+          - { arch: aarch64, cpu: cortex-a72 }
+          - { arch: aarch64, cpu: cortex-a73 }
+          - { arch: aarch64, cpu: cortex-a75 }
+          - { arch: aarch64, cpu: cortex-a76 }
+          - { arch: aarch64, cpu: cortex-a76ae }
+          - { arch: aarch64, cpu: cortex-a77 }
+          - { arch: aarch64, cpu: cortex-a78 }
+          - { arch: aarch64, cpu: cortex-a78ae }
+          - { arch: aarch64, cpu: cortex-a78c }
+          - { arch: aarch64, cpu: cortex-a510 }
+          - { arch: aarch64, cpu: cortex-a520 }
+          - { arch: aarch64, cpu: cortex-a520ae }
+          - { arch: aarch64, cpu: cortex-a710 }
+          - { arch: aarch64, cpu: cortex-a715 }
+          - { arch: aarch64, cpu: cortex-a720 }
+          - { arch: aarch64, cpu: cortex-a720ae }
+          - { arch: aarch64, cpu: cortex-a725 }
+          - { arch: aarch64, cpu: cortex-a320 }
+
+        # --- Arm: Cortex-R (real-time) ---
+          - { arch: aarch64, cpu: cortex-r82 }
+          - { arch: aarch64, cpu: cortex-r82ae }
+
+        # --- Arm: Cortex-X (performance) ---
+          - { arch: aarch64, cpu: cortex-x1 }
+          - { arch: aarch64, cpu: cortex-x1c }
+          - { arch: aarch64, cpu: cortex-x2 }
+          - { arch: aarch64, cpu: cortex-x3 }
+          - { arch: aarch64, cpu: cortex-x4 }
+          - { arch: aarch64, cpu: cortex-x925 }
+
+        # --- Arm: Neoverse (server/infrastructure) ---
+          - { arch: aarch64, cpu: neoverse-e1 }
+          - { arch: aarch64, cpu: neoverse-n1 }
+          - { arch: aarch64, cpu: neoverse-n2 }
+          - { arch: aarch64, cpu: neoverse-n3 }
+          - { arch: aarch64, cpu: neoverse-512tvb }
+          - { arch: aarch64, cpu: neoverse-v1 }
+          - { arch: aarch64, cpu: neoverse-v2 }
+          - { arch: aarch64, cpu: neoverse-v3 }
+          - { arch: aarch64, cpu: neoverse-v3ae }
+
+        # --- Apple Silicon ---
+          - { arch: aarch64, cpu: apple-a7 }
+          - { arch: aarch64, cpu: apple-a8 }
+          - { arch: aarch64, cpu: apple-a9 }
+          - { arch: aarch64, cpu: apple-a10 }
+          - { arch: aarch64, cpu: apple-a11 }
+          - { arch: aarch64, cpu: apple-a12 }
+          - { arch: aarch64, cpu: apple-a13 }
+          - { arch: aarch64, cpu: apple-a14 }
+          - { arch: aarch64, cpu: apple-a15 }
+          - { arch: aarch64, cpu: apple-a16 }
+          - { arch: aarch64, cpu: apple-a17 }
+          - { arch: aarch64, cpu: apple-m1 }
+          - { arch: aarch64, cpu: apple-m2 }
+          - { arch: aarch64, cpu: apple-m3 }
+          - { arch: aarch64, cpu: apple-m4 }
+          - { arch: aarch64, cpu: apple-m5 }
+          - { arch: aarch64, cpu: apple-s4 }
+          - { arch: aarch64, cpu: apple-s5 }
+
+        # --- Ampere Computing ---
+          - { arch: aarch64, cpu: ampere1 }
+          - { arch: aarch64, cpu: ampere1a }
+          - { arch: aarch64, cpu: ampere1b }
+          - { arch: aarch64, cpu: ampere1c }
+          - { arch: aarch64, cpu: emag }
+
+        # --- Cavium / Marvell (ThunderX family) ---
+          - { arch: aarch64, cpu: thunderx }
+          - { arch: aarch64, cpu: thunderxt81 }
+          - { arch: aarch64, cpu: thunderxt83 }
+          - { arch: aarch64, cpu: thunderxt88 }
+          - { arch: aarch64, cpu: thunderxt88p1 }
+          - { arch: aarch64, cpu: thunderx2t99 }
+          - { arch: aarch64, cpu: thunderx2t99p1 }
+          - { arch: aarch64, cpu: thunderx3t110 }
+          - { arch: aarch64, cpu: octeontx }
+          - { arch: aarch64, cpu: octeontxt81 }
+          - { arch: aarch64, cpu: octeontxt83 }
+          - { arch: aarch64, cpu: octeontx2 }
+          - { arch: aarch64, cpu: octeontx2t98 }
+          - { arch: aarch64, cpu: octeontx2t96 }
+          - { arch: aarch64, cpu: octeontx2t93 }
+          - { arch: aarch64, cpu: octeontx2f95 }
+          - { arch: aarch64, cpu: octeontx2f95n }
+          - { arch: aarch64, cpu: octeontx2f95mm }
+
+        # --- Fujitsu ---
+          - { arch: aarch64, cpu: a64fx }
+          - { arch: aarch64, cpu: fujitsu-monaka }
+
+        # --- Qualcomm ---
+          - { arch: aarch64, cpu: kryo }
+          - { arch: aarch64, cpu: falkor }
+          - { arch: aarch64, cpu: saphira }
+
+        # --- Samsung ---
+          - { arch: aarch64, cpu: exynos-m1 }
+          - { arch: aarch64, cpu: exynos-m2 }
+          - { arch: aarch64, cpu: exynos-m3 }
+          - { arch: aarch64, cpu: exynos-m4 }
+          - { arch: aarch64, cpu: exynos-m5 }
+
+        # --- Other vendors / server chips ---
+          - { arch: aarch64, cpu: carmel }
+          - { arch: aarch64, cpu: cobalt-100 }
+          - { arch: aarch64, cpu: cyclone }
+          - { arch: aarch64, cpu: grace }
+          - { arch: aarch64, cpu: oryon-1 }
+          - { arch: aarch64, cpu: tsv110 }
+          - { arch: aarch64, cpu: hip12 }
+          - { arch: aarch64, cpu: hip09 }
+          - { arch: aarch64, cpu: qdf24xx }
+          - { arch: aarch64, cpu: phecda }
+          - { arch: aarch64, cpu: vulcan }
+          - { arch: aarch64, cpu: xgene1 }
+          - { arch: aarch64, cpu: ares }
+          - { arch: aarch64, cpu: zeus }
+          - { arch: aarch64, cpu: rigel }
+          - { arch: aarch64, cpu: demeter }
+          - { arch: aarch64, cpu: olympus }
+          - { arch: aarch64, cpu: gb10 }
+          - { arch: aarch64, cpu: c1-nano }
+          - { arch: aarch64, cpu: c1-pro }
+          - { arch: aarch64, cpu: c1-premium }
+          - { arch: aarch64, cpu: c1-ultra }
+          - { arch: aarch64, cpu: armagicpu }
+
+      # RISC-V (rv64)
+
+        # --- Generic ISA profiles (compatibility) ---
+          - { arch: riscv64, cpu: generic-rv64 }
+          - { arch: riscv64, cpu: rocket-rv64 }
+          - { arch: riscv64, cpu: generic-rva20s64 }
+          - { arch: riscv64, cpu: generic-rva20u64 }
+          - { arch: riscv64, cpu: generic-rva22s64 }
+          - { arch: riscv64, cpu: generic-rva22u64 }
+          - { arch: riscv64, cpu: generic-rva23s64 }
+          - { arch: riscv64, cpu: generic-rva23u64 }
+          - { arch: riscv64, cpu: generic-rvb23s64 }
+          - { arch: riscv64, cpu: generic-rvb23u64 }
+          - { arch: riscv64, cpu: generic-rvi20u64 }
+          - { arch: riscv64, cpu: rva20s64 }
+          - { arch: riscv64, cpu: rva20u64 }
+          - { arch: riscv64, cpu: rva22s64 }
+          - { arch: riscv64, cpu: rva22u64 }
+          - { arch: riscv64, cpu: rva23s64 }
+          - { arch: riscv64, cpu: rva23u64 }
+          - { arch: riscv64, cpu: rvb23s64 }
+          - { arch: riscv64, cpu: rvb23u64 }
+          - { arch: riscv64, cpu: rvi20u64 }
+
+        # --- SiFive ---
+          - { arch: riscv64, cpu: sifive-p450 }
+          - { arch: riscv64, cpu: sifive-p670 }
+          - { arch: riscv64, cpu: sifive-s21 }
+          - { arch: riscv64, cpu: sifive-s51 }
+          - { arch: riscv64, cpu: sifive-s54 }
+          - { arch: riscv64, cpu: sifive-s76 }
+          - { arch: riscv64, cpu: sifive-u54 }
+          - { arch: riscv64, cpu: sifive-u74 }
+          - { arch: riscv64, cpu: sifive-x280 }
+
+        # --- Other vendors ---
+          - { arch: riscv64, cpu: veyron-v1 }
+          - { arch: riscv64, cpu: xiangshan-nanhu }
+
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
+          submodules: recursive
+
+      - name: Log in to GHCR
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Pull builder image
+        run: |
+          OWNER_LOWER=$(printf '%s' "${{ github.repository_owner }}" | tr '[:upper:]' '[:lower:]')
+          REPO_LOWER=$(printf '%s' "${{ env.REPOSITORY_NAME }}" | tr '[:upper:]' '[:lower:]')
+          IMAGE="ghcr.io/${OWNER_LOWER}/${REPO_LOWER}:builder"
+          docker pull "$IMAGE"
+          docker tag "$IMAGE" fearless:builder
+
+      - name: Cache ccache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .cache/ccache
+          key: ccache-${{ matrix.arch }}-${{ matrix.cpu }}-${{ github.sha }}
+          restore-keys: |
+            ccache-${{ matrix.arch }}-${{ matrix.cpu }}-
+            ccache-${{ matrix.arch }}-
 
       - name: Run make
         run: |
           echo "UID=$(id -u)" > .env
           echo "GID=$(id -g)" >> .env
-          make
+          make ARCH=${{ matrix.arch }} KERNEL_CPU=${{ matrix.cpu }}
         env:
           DOCKER_BUILDKIT: 1
 
-      - name: Upload ISO Artifacts
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: Fearless-ISOs
+          name: ${{ env.REPOSITORY_NAME }}-${{ matrix.arch }}-${{ matrix.cpu }}
           path: output/*.iso
           retention-days: 7
+          
+  deploy:
+    name: Deploy
+    needs: [check, build]
+    if: |
+      github.event_name == 'push' &&
+      github.ref == 'refs/heads/stable' &&
+      needs.check.outputs.is_new == 'true' &&
+      needs.build.result == 'success'
+
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Create Tag
+        run: |
+          TAG="v${{ needs.check.outputs.version }}"
+          if git rev-parse "$TAG" >/dev/null 2>&1; then
+            echo "::error::Tag $TAG already exists"
+            exit 1
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag "v${{ needs.check.outputs.version }}"
+          git push origin "v${{ needs.check.outputs.version }}"
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: artifacts
+          merge-multiple: true
+
+      - uses: softprops/action-gh-release@efb35369e0ad2afab669f228072c1b0d510eae64 # v3.0.3
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          tag_name: v${{ needs.check.outputs.version }}
+          files: |
+            artifacts/**
+          generate_release_notes: true
+          prerelease: ${{ contains(needs.check.outputs.version, '-') }}

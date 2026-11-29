@@ -4,36 +4,38 @@
 #  Licensed under the GNU Affero General Public License v3.0.
 #
 # --------- CONFIG ---------
-	OS_NAME 	 := Fearless
-	ARCH		 ?= $(shell uname -m)
-	MODE		 ?= Release
-	OS_FULLNAME  := $(OS_NAME)_$(TYPE)_$(ARCH)_$(MODE)
-	PIV_CERT  	 := $(OS_NAME).cer
+	OS_NAME 	 	:= Fearless
+	ARCH 			?= $(shell uname -m)
+	MODE		 	?= Release
+	OS_FULLNAME  	:= $(OS_NAME)_$(TYPE)_$(ARCH)_$(MODE)
+	PIV_CERT  	 	:= $(OS_NAME).cer
     # Github
-	ORGANIZATION := Secure-Your-Soul
-	VERSION 	 := v0.1.0
+	ORGANIZATION 	:= Secure-Your-Soul
+	VERSION 	 	:= v0.1.0
     # Root folder
-	ROOT   := $(CURDIR)
+	ROOT   			:= $(CURDIR)
     # Temporary files (CACHE)
-	CACHE 		 := $(ROOT)/.cache
+	CACHE 		 	:= $(ROOT)/.cache
+	CCACHE_DIR 		?= $(CACHE)/ccache
+    export CCACHE_DIR
     # System directory structure
-	ESP			 := $(CACHE)/ESP
-	INITRAMFS 	 := $(CACHE)/initramfs
-	ROOTFS    	 := $(CACHE)/rootfs
-	LINUX		 := $(ROOT)/linux
-	ESP_EFI		 := $(ESP)/EFI
-	ESP_EFI_BOOT := $(ESP_EFI)/BOOT
+	ESP			 	:= $(CACHE)/ESP
+	INITRAMFS 	 	:= $(CACHE)/initramfs
+	ROOTFS    	 	:= $(CACHE)/rootfs
+	LINUX		 	:= $(ROOT)/linux
+	ESP_EFI		 	:= $(ESP)/EFI
+	ESP_EFI_BOOT 	:= $(ESP_EFI)/BOOT
     # OUTPUT 
-	OUTPUT 		 := $(ROOT)/output
-	ISO       	 := $(OUTPUT)/$(OS_NAME)-$(VERSION)-$(TYPE)-$(ARCH)-$(MODE).iso
+	OUTPUT 		 	:= $(ROOT)/output
+	ISO       	 	:= $(OUTPUT)/$(OS_NAME)-$(VERSION)-$(TYPE)-$(ARCH)-$(MODE).iso
     # Init
-	INIT_TAG := v0.1.4
+	INIT_TAG 	 	:= v0.1.4
 	INIT_REPOSITORY := FearInit
     # Kernel
-	KERNEL_MARCH ?= native
-    KERNEL_FLAGS ?= LLVM=1 LLVM_IAS=1 LD=ld.lld CC="ccache clang" ARCH=$(KERNEL_ARCH) CROSS_COMPILE=$(CROSS_PREFIX) KCFLAGS="-march=$(KERNEL_MARCH) -mtune=$(KERNEL_MARCH)"
-    # BUILD
-	ALL_TYPES 	 := Desktop Server
+	KERNEL_CPU 	 	?= native
+    KERNEL_FLAGS 	?= LLVM=1 LLVM_IAS=1 LD=ld.lld CC="ccache clang" ARCH=$(KERNEL_ARCH) CROSS_COMPILE=$(CROSS_PREFIX)
+	ALL_TYPES 	 	:= Desktop Server
+
 # Dynamic Kernel & EFI Target Mapping
     ifeq ($(ARCH),x86_64)
         KERNEL_ARCH    := x86
@@ -55,21 +57,68 @@
         EFI_OUT_NAME   := BOOTRISCV64.EFI
     endif
 
-.PHONY: var-% all build_all dev build update clean download-github-release esp initramfs rootfs kernel sign iso iso_test sign_test uefi bios test-direct
+# Kernel flags per arch
+	ifeq ($(ARCH),aarch64)
+		CPU_FALLBACK := generic
+		TARGET_TRIPLE := aarch64-linux-gnu
+	else ifeq ($(ARCH),riscv64)
+		CPU_FALLBACK := rv64gc
+		TARGET_TRIPLE := riscv64-linux-gnu
+	else
+		CPU_FALLBACK := x86-64
+		TARGET_TRIPLE := x86_64-linux-gnu
+	endif
 
+	KERNEL_CPU_FLAG = $(shell \
+		if clang --target=$(TARGET_TRIPLE) -mcpu=$(KERNEL_CPU) -x c -E /dev/null -o /dev/null >/dev/null 2>&1; then \
+			printf -- '-mcpu=%s' "$(KERNEL_CPU)"; \
+		elif clang --target=$(TARGET_TRIPLE) -march=$(KERNEL_CPU) -x c -E /dev/null -o /dev/null >/dev/null 2>&1; then \
+			printf -- '-march=%s' "$(KERNEL_CPU)"; \
+		else \
+			printf -- '-march=%s' "$(CPU_FALLBACK)"; \
+		fi)
+
+	KERNEL_FLAGS += KCFLAGS="$(KERNEL_CPU_FLAG)"
+
+.PHONY: var-% clang all build_all dev build update clean download-github-release esp initramfs rootfs kernel sign iso iso_test sign_test uefi bios test-direct
 var-%:
 	@echo '$*=$($*)'
 
 all: build_all
+clang:
+	@mkdir -p "$(CACHE)"
+	@out="$(CACHE)/supported-cpus.txt"; \
+	{ \
+		printf "================================================================================\n"; \
+		printf "===                                  X86_64                                  ===\n"; \
+		printf "================================================================================\n"; \
+		docker run --rm fearless:latest clang --target=x86_64-linux-gnu -march=test -x c -c /dev/null -o /dev/null 2>&1 \
+			| sed -n 's/.*valid target CPU values are: //p' \
+			| tr ',' '\n' | sed 's/^[[:space:]]*//; s/[[:space:]]*$$//; /^$$/d' | sort -u; \
+		printf "\n================================================================================\n"; \
+		printf "===                                 AARCH64                                  ===\n"; \
+		printf "================================================================================\n"; \
+		docker run --rm fearless:latest llc -mtriple=aarch64-linux-gnu -mcpu=help 2>&1 \
+			| awk '/Available CPUs for this target:/{flag=1; next} /Available features for this target:/{flag=0} flag && $$1 != "" {print $$1}' | sort -u; \
+		printf "\n================================================================================\n"; \
+		printf "===                                 RISCV64                                  ===\n"; \
+		printf "================================================================================\n"; \
+		docker run --rm fearless:latest llc -mtriple=riscv64-linux-gnu -mcpu=help 2>&1 \
+			| awk '/Available CPUs for this target:/{flag=1; next} /Available features for this target:/{flag=0} flag && $$1 != "" {print $$1}' | sort -u; \
+	} > $(CACHE)/supported-cpus.txt
+	@wc -l $(CACHE)/supported-cpus.txt
+
+image:
+	@docker build -t fearless:latest -f Dockerfile .
 
 build_all:
 	@rm -rf $(OUTPUT)
-	@docker compose --progress quiet build builder
+	@docker image inspect fearless:builder >/dev/null 2>&1 || $(MAKE) image --no-print-directory
 	@set -e; \
 	for type in $(ALL_TYPES); do \
-		printf "▶  %-15s • %-10s • %s\n" "$(ARCH)" "$$type" "$(MODE) $(VERSION)"; \
+		printf "▶  %-15s • %-10s • %s\n" "$(ARCH)" "$$type" "$(MODE) $(VERSION) $(KERNEL_CPU)"; \
 	  	docker compose --progress quiet run --quiet --quiet-pull --rm builder \
-	  		make build ARCH=$(ARCH) TYPE=$$type MODE=$(MODE); \
+	  		make build ARCH=$(ARCH) TYPE=$$type MODE=$(MODE) KERNEL_CPU=$(KERNEL_CPU); \
 	done
 	@echo "✅ Build all complete"
 
@@ -77,7 +126,6 @@ dev:
 	@$(MAKE) build_all MODE=Dev --no-print-directory
 
 build: clean esp initramfs rootfs kernel sign iso iso_test sign_test
-
 update:
 	@git submodule update --remote --recursive
 
@@ -85,7 +133,7 @@ clean:
 	@rm -rf $(ESP)
 	@rm -rf $(INITRAMFS)
 	@rm -rf $(ROOTFS)
-#	@rm -rf $(CACHE)
+ #	@rm -rf $(CACHE)
 
 esp:
 	@mkdir -p $(ESP_EFI_BOOT)
@@ -144,7 +192,7 @@ ROOT_HASH = $$(cat /tmp/root_hash.txt)
 CMDLINE_FLAGS = hostname=host roothash=$(ROOT_HASH) $(if $(filter Release,$(MODE)),quiet panic=10 console=ttyS0,console=ttyS0 ignore_loglevel earlyprintk=serial,ttyS0,115200 debug initcall_debug loglevel=8)
 
 kernel:
-	@mkdir -p $(CACHE)/kernel/$(KERNEL_ARCH)
+	@mkdir -p $(CACHE)/kernel/$(KERNEL_ARCH) $(CCACHE_DIR)
 	@printf "▶  %-15s • %-10s • %s\n" "defconfig" "Kernel" "v$(shell $(MAKE) -s --no-print-directory -C $(LINUX) O=$(CACHE)/kernel/$(KERNEL_ARCH) ARCH=$(KERNEL_ARCH) kernelversion 2>/dev/null)"
 	@$(MAKE) --silent --no-print-directory -C $(LINUX) O=$(CACHE)/kernel/$(KERNEL_ARCH) $(KERNEL_FLAGS) defconfig
 	@printf "▶  %-15s • %-10s • %s\n" "merge configs" "Kernel" "v$(shell $(MAKE) -s --no-print-directory -C $(LINUX) O=$(CACHE)/kernel/$(KERNEL_ARCH) ARCH=$(KERNEL_ARCH) kernelversion 2>/dev/null)"
