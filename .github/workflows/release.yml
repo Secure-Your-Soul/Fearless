@@ -90,7 +90,7 @@ jobs:
         run: |
           OWNER_LOWER=$(printf '%s' "${{ github.repository_owner }}" | tr '[:upper:]' '[:lower:]')
           REPO_LOWER=$(printf '%s' "${{ env.REPOSITORY_NAME }}" | tr '[:upper:]' '[:lower:]')
-          DH_USER_LOWER=$(printf '%s' "${{ secrets.DOCKERHUB_USERNAME }}" | tr '[:upper:]' '[:lower:]')
+          DH_USER_LOWER=$(printf '%s' "${{ secrets.DOCKER_USERNAME }}" | tr '[:upper:]' '[:lower:]')
           echo "ghcr_tag=ghcr.io/${OWNER_LOWER}/${REPO_LOWER}:builder" >> "$GITHUB_OUTPUT"
           echo "dockerhub_tag=${DH_USER_LOWER}/${REPO_LOWER}:builder" >> "$GITHUB_OUTPUT"
 
